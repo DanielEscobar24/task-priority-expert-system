@@ -8,7 +8,7 @@ import CreateTaskDialog from './CreateTaskDialog';
 import PrioritiesView from './PrioritiesView';
 import {evaluateCalendarTask, taskForCalendarDisplay} from './evaluation';
 import {applyConsultationAnswers, type ConsultationAnswers} from './consultation';
-import {initialTaskDates, initialCalendarAnchor} from './placement';
+import {initialTaskDates, initialCalendarAnchor, placementAfterTaskEdit} from './placement';
 import {initialTaskSession, readTaskSession, removeTaskAt, writeTaskSession} from '../../lib/task-session';
 import {CalendarRoot, CalendarSidebar, CalendarMain} from './slots/styled';
 import CalendarIcon from './CalendarIcon';
@@ -85,11 +85,29 @@ export default function Calendar() {
   function openEditor(index: number) {
     setCreation({index, date: dates[index] ?? ''});
   }
-  function createTask(task: CalendarTask, date: string) {
+  function createTask(task: CalendarTask, date: string, alignToDelivery = false) {
     if (creation?.index !== undefined) {
       const index = creation.index;
+      const previousTask = tasks[index];
+      if (!previousTask) return;
+      const currentPlacement = dates[index];
+      const nextPlacement = placementAfterTaskEdit(previousTask, task, currentPlacement, alignToDelivery);
       setTasks(previous => previous.map((item, position) => position === index ? task : item));
-      setNotice('Tarea actualizada y reevaluada. Su ubicación no cambia.');
+      if (nextPlacement !== currentPlacement) {
+        setDates(previous => {
+          const next = {...previous};
+          if (nextPlacement) next[index] = nextPlacement;
+          else delete next[index];
+          return next;
+        });
+        if (nextPlacement) {
+          const [year, month, day] = nextPlacement.split('-').map(Number);
+          setAnchor(new Date(year, month - 1, day, 12));
+        } else setUnscheduledOpen(true);
+      }
+      setNotice(nextPlacement !== currentPlacement
+        ? nextPlacement ? 'Tarea actualizada y reevaluada. Ubicada en su fecha de entrega.' : 'Tarea actualizada y reevaluada. Sin día asignado en el calendario.'
+        : 'Tarea actualizada y reevaluada. Ubicación conservada.');
       return;
     }
     const index = tasks.length;
@@ -175,15 +193,15 @@ export default function Calendar() {
             setAnchor(new Date(year, month - 1, day, 12));
           }}><span>{tasks[index].caso}</span><time dateTime={dates[index]}>{dates[index]}</time></button>)}</div>
         </section>}
-        <TaskDropZone taskCount={tasks.length} zone="unscheduled" className="unscheduled" label="Tareas sin fecha. Suelta aquí para quitar la fecha" onTaskDrop={(index, before) => place(index, undefined, before)}>
+        <TaskDropZone taskCount={tasks.length} zone="unscheduled" className="unscheduled" label="Tareas sin día asignado. Suelta aquí para quitar la ubicación del calendario" onTaskDrop={(index, before) => place(index, undefined, before)}>
           <button className="unscheduled-toggle" aria-expanded={unscheduledOpen} aria-controls="unscheduled-content" onClick={() => setUnscheduledOpen(value => !value)}>
-            <span>Sin fecha <span className="count">{unassigned.length}</span></span>
+            <span>Sin día asignado <span className="count">{unassigned.length}</span></span>
             <svg className="accordion-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
           </button>
           <div id="unscheduled-content" hidden={!unscheduledOpen}>
           <TaskList tasks={displayTasks} indexes={unassigned.map(({index}) => index)} zone="unscheduled" className="unscheduled-grid" grid
             onMove={(index, target, after) => place(index, undefined, target, after)} onConfigure={openEditor} />
-          {!unassigned.length && <p>Todas las tareas tienen fecha. Suelta una tarjeta aquí para dejarla sin fecha.</p>}
+          {!unassigned.length && <p>Todas las tareas tienen un día asignado. Suelta una tarjeta aquí para quitarla del calendario sin cambiar su entrega.</p>}
           </div>
         </TaskDropZone>
         <WeekCalendar tasks={displayTasks} anchor={anchor} today={today} dates={dates} order={order} onMove={amount => setAnchor(value => value ? moveDays(value, amount) : value)} onToday={showToday} onAdd={open} onSchedule={place} onConfigure={openEditor} />

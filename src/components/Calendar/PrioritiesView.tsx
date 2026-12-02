@@ -70,7 +70,7 @@ export default function PrioritiesView({tasks, outcomes, referenceDate, onRefere
         <span className="priority-queue-position">{place === null ? 'Sin puesto' : `Puesto ${place.position}${place.shared ? ' · compartido' : ''}`}</span>
         <span className="priority-topline">
           <strong className="priority-result">{item.title}</strong>
-          {item.recommendation && <span className="priority-certainty" title="Certeza de la recomendación; no cambia el orden"><small>CF</small> {formatCF(item.recommendation.cf)}</span>}
+          {item.recommendation && <span className="priority-certainty" title="Certeza de la recomendación; desempata si coinciden prioridad y fecha"><small>CF</small> {formatCF(item.recommendation.cf)}</span>}
         </span>
         <strong className="priority-task-title">{tasks[index].caso}</strong>
         <span className="priority-date">Entrega <strong>{item.delivery}</strong></span>
@@ -84,7 +84,7 @@ export default function PrioritiesView({tasks, outcomes, referenceDate, onRefere
         <span><strong>{tasks.length}</strong> {tasks.length === 1 ? 'tarea' : 'tareas'}</span>
         <label className="reference-control">Fecha de referencia <input aria-label="Fecha de referencia" type="date" value={referenceDate} onInput={event => onReferenceChange(event.currentTarget.value)} onChange={event => onReferenceChange(event.target.value)} /></label>
       </div>
-      <p className="priorities-context">Cambia la referencia o edita un hecho: el motor vuelve a evaluar y actualizar el orden. El calendario conserva su ubicación manual.</p>
+      <p className="priorities-context">Cambia la referencia o edita un dato: el motor reevalúa y actualiza el orden. Si cambias la entrega, la tarea se ubica en ese día; los demás cambios conservan su ubicación manual.</p>
       <div className="demo-cases" aria-label="Casos de demostración">
         <span>Casos del ejercicio</span>
         {originalCasesPresent && caseLabels.map((label, index) => <button key={index} type="button" aria-pressed={activeIndex === index} onClick={() => {setSelectedIndex(index);setActiveStage(0);setConsultation(null);}}>{label}</button>)}
@@ -93,7 +93,7 @@ export default function PrioritiesView({tasks, outcomes, referenceDate, onRefere
       {!tasks.length && <p>No hay tareas para evaluar.</p>}
       <div className="priorities-layout" data-consulting={consulting ? 'true' : undefined}>
         <div className="priority-queue">
-          <div className="priority-queue-heading"><h2>Orden de atención</h2><p>El motor recomienda alta, media o baja. Dentro de cada nivel, va antes la entrega más próxima. Si también coincide la fecha, el puesto es compartido. El CF expresa certeza y no desempata.</p></div>
+          <div className="priority-queue-heading"><h2>Orden de atención</h2><p>Primero va la prioridad recomendada, luego la entrega más próxima. Si coinciden, va antes el CF más alto. Solo se comparte puesto cuando también coincide el CF.</p></div>
           {recommendedCount === 0 && tasks.length > 0 && <p className="priority-queue-empty">El motor no recomendó una prioridad para las tareas actuales.</p>}
           {queue.groups.filter(group => group.indexes.length > 0).map((group, groupIndex) => <section className="priority-queue-group" key={group.level} aria-label={`Prioridad ${group.level}`}>
             <div className="priority-group-heading"><strong>Prioridad {group.level}</strong><span>{groupIndex === 0 ? 'Atender primero' : 'Después'} · {group.indexes.length} {group.indexes.length === 1 ? 'tarea' : 'tareas'}</span></div>

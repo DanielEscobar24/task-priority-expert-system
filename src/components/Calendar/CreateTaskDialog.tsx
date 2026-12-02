@@ -18,7 +18,7 @@ type Props = {
   referenceDate: string;
   taskIndex: number;
   task?: CalendarTask;
-  onCreate: (task: CalendarTask, date: string) => void;
+  onCreate: (task: CalendarTask, date: string, alignToDelivery?: boolean) => void;
   onDelete?: () => void;
   onClose: () => void;
 };
@@ -32,6 +32,7 @@ export default function CreateTaskDialog({date, referenceDate, taskIndex, task, 
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [alignToDelivery, setAlignToDelivery] = useState(false);
   const [panelView, setPanelView] = useState<'recorrido' | 'reglas'>('recorrido');
   const [activeStage, setActiveStage] = useState(0);
   const [certainty, setCertainty] = useState<Record<string, string>>(() => Object.fromEntries(
@@ -71,8 +72,7 @@ export default function CreateTaskDialog({date, referenceDate, taskIndex, task, 
       setError('Selecciona la importancia y el esfuerzo de la tarea.');
       return;
     }
-    // Editar la entrega nunca reubica una tarea existente. El padre conserva su ubicación.
-    onCreate(buildTask(draft, cfValues, task), task ? date : draft.date);
+    onCreate(buildTask(draft, cfValues, task), draft.date, alignToDelivery);
     onClose();
   }
 
@@ -94,8 +94,9 @@ export default function CreateTaskDialog({date, referenceDate, taskIndex, task, 
             <textarea id="new-task-description" name="description" rows={3} maxLength={2000} value={draft.description} onChange={event => setDraft(previous => ({...previous, description: event.target.value}))} placeholder="Detalles, contexto o notas de la tarea" />
           </div>
           <div>
-            <FieldLabel id="new-task-date" label="Fecha de entrega" help="Puedes dejarla vacía si no tienes un vencimiento. Se conserva aunque muevas la tarjeta. El motor usa esta fecha y la fecha de referencia para calcular el plazo. Editar la entrega no mueve una tarea existente en el calendario." />
+            <FieldLabel id="new-task-date" label="Fecha de entrega" help="Puedes dejarla vacía si no tienes un vencimiento. El motor usa esta fecha y la referencia para calcular el plazo. Al cambiarla, la tarjeta se ubica en ese día; al quitarla, queda sin día asignado. Arrastrar la tarjeta no cambia su entrega." />
             <input id="new-task-date" name="date" type="date" value={draft.date} onChange={event => setDraft(previous => ({...previous, date: event.target.value}))} />
+            {task && draft.date && draft.date === initialDelivery && date !== draft.date && <label className="align-delivery"><input type="checkbox" checked={alignToDelivery} onChange={event => setAlignToDelivery(event.target.checked)} /> Ubicar en esta fecha al guardar</label>}
           </div>
           {fields.map(field => (
             <div key={field.name}>

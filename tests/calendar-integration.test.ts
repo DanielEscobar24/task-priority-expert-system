@@ -1,4 +1,4 @@
-import {initialTaskDates,initialCalendarAnchor} from '../src/components/Calendar/placement';
+import {initialTaskDates,initialCalendarAnchor,placementAfterTaskEdit} from '../src/components/Calendar/placement';
 import {dateKey} from '../src/lib/calendar';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,6 +32,34 @@ test('crear sin fecha y actualizar importancia o entrega recalcula resultados',(
  const overdue=evaluateCalendarTask(kb,updated,'2026-11-10');
  if(overdue.status!=='evaluated')assert.fail(overdue.message);
  assert.equal(overdue.evaluation.status,'overdue');assert.equal(overdue.evaluation.result,null);
+});
+
+test('editar la entrega sincroniza el calendario sin alterar movimientos manuales al editar otros datos',()=>{
+ const withoutDate:CalendarTask={caso:'Actividad',hechos:{importancia:fact('media'),esfuerzo:fact('bajo'),fecha_entrega:fact('sin_fecha')}};
+ const withDate:CalendarTask={...withoutDate,hechos:{...withoutDate.hechos,fecha_entrega:fact('2026-12-02')}};
+ assert.equal(placementAfterTaskEdit(withoutDate,withDate), '2026-12-02');
+ assert.equal(placementAfterTaskEdit(withDate,withDate), undefined); // Conserva la decisión de dejarla fuera del calendario.
+ assert.equal(placementAfterTaskEdit(withDate,withDate,undefined,true), '2026-12-02'); // Repara una sesión anterior a petición del usuario.
+ const movedDate:CalendarTask={...withDate,hechos:{...withDate.hechos,fecha_entrega:fact('2026-12-09')}};
+ assert.equal(placementAfterTaskEdit(withDate,movedDate,'2026-12-02'), '2026-12-09');
+ assert.equal(placementAfterTaskEdit(withDate,movedDate,'2026-12-05'), '2026-12-09');
+ assert.equal(placementAfterTaskEdit(withDate,withoutDate,'2026-12-02'), undefined);
+ const editedImportance:CalendarTask={...withDate,hechos:{...withDate.hechos,importancia:fact('alta')}};
+ assert.equal(placementAfterTaskEdit(withDate,editedImportance,'2026-12-05'), '2026-12-05');
+ assert.equal(placementAfterTaskEdit(withDate,editedImportance), undefined);
+});
+
+test('el motor usa la entrega editada, pero un CF insuficiente aún permite abstenerse',()=>{
+ const task:CalendarTask={caso:'Validación',hechos:{
+  importancia:{...fact('media'),cf:0.2989},
+  esfuerzo:{...fact('bajo'),cf:0.9825},
+  fecha_entrega:fact('2026-12-02'),
+ }};
+ const outcome=evaluateCalendarTask(kb,task,'2026-12-02');
+ if(outcome.status!=='evaluated')assert.fail(outcome.message);
+ assert.equal(outcome.evaluation.plazo,'urgente');
+ assert.equal(outcome.evaluation.result?.recommendation,null);
+ assert.equal(outcome.evaluation.result?.inferred.find(item=>item.valor==='baja')?.cf,0.1793);
 });
 
 test('ubicación manual no cambia entrega, evaluación ni orden; proyección no muta hechos',()=>{

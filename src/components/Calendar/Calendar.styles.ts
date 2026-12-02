@@ -397,6 +397,8 @@ export const calendarStyles: Record<Slots, Style> = {
     '& input, & select, & textarea': {display: 'block', boxSizing: 'border-box', minWidth: 0, width: '100%', padding: 11, marginTop: 7, font: 'inherit', border: `1px solid ${t.palette.divider}`, borderRadius: 6, color: t.palette.text.primary, background: t.palette.background.paper, colorScheme: t.palette.mode},
     '& .task-form-fields': {display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) repeat(2, minmax(0, 1fr))', gap: 16, paddingTop: 18},
     '& .form-full-width': {gridColumn: '1 / -1'},
+    '& .align-delivery': {display: 'flex', alignItems: 'center', gap: 8, margin: '10px 0 0', fontSize: 14, fontWeight: 500, color: t.palette.text.secondary, cursor: 'pointer'},
+    '& .align-delivery input': {width: 18, height: 18, minWidth: 18, padding: 0, margin: 0, accentColor: t.palette.primary.main},
     '& textarea': {resize: 'vertical', minHeight: 78, maxHeight: 220},
     '& .field-label-row': {display: 'flex', alignItems: 'center', gap: 6},
     '& .field-label-row label': {margin: 0},
