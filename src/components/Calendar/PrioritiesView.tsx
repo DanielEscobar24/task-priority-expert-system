@@ -59,7 +59,7 @@ export default function PrioritiesView({tasks, outcomes, referenceDate, onRefere
     const result = tasks[index] ? presentation(tasks[index], outcomes[index]) : null;
     const candidates = result?.result?.steps.filter((step, position, steps) => steps.findIndex(item => item.conclusion[1] === step.conclusion[1]) === position) ?? [];
     const state = candidates.length > 1 ? 'Conflicto' : result?.recommendation ? 'Concluye'
-      : result?.title === 'Vencida' ? 'Vencida' : result?.error ? 'Revisar' : 'Se abstiene';
+      : result?.title === 'Vencida' ? 'Vencida' : result?.error ? 'Revisar' : 'No concluye';
     return `${index + 1} · ${state}`;
   });
   const queueCard = (index: number, place: {position: number; shared: boolean} | null) => {
@@ -129,7 +129,7 @@ export default function PrioritiesView({tasks, outcomes, referenceDate, onRefere
             <p>{competingSteps[0].regla.toUpperCase()} va antes que {competingSteps[1].regla.toUpperCase()} por prioridad de regla {competingSteps[0].prioridad} frente a {competingSteps[1].prioridad}. La recomendación final se elige por el mayor CF.</p>
           </div>}
           {!active.recommendation && active.result && <div className="priority-spotlight">
-            <strong>Por qué se abstiene</strong>
+            <strong>Por qué no concluye</strong>
             {active.result.inferred.length ? <p>Hay candidatas, pero ninguna supera el umbral estricto de CF 0,20.</p>
               : blockers.slice(0, 2).map(item => <p key={item.regla}><b>{item.regla.toUpperCase()}</b>: {item.motivo}</p>)}
           </div>}
