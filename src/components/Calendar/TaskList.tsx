@@ -13,10 +13,11 @@ type Props = {
   grid?: boolean;
   children?: ReactNode;
   onMove: (index: number, target: number, after: boolean) => void;
+  onConfigure: (index: number) => void;
 };
 
 /** Lista única para días/Sin fecha: reserva un hueco y anima vecinos con FLIP. */
-export default function TaskList({tasks, indexes, zone, className, grid = false, children, onMove}: Props) {
+export default function TaskList({tasks, indexes, zone, className, grid = false, children, onMove, onConfigure}: Props) {
   const {active} = useDragFeedback();
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef(new Map<string, {left: number; top: number}>());
@@ -62,6 +63,7 @@ export default function TaskList({tasks, indexes, zone, className, grid = false,
         <Fragment key={index}>
           {destination && before === index && placeholder}
           <TaskCard task={tasks[index]} index={index} zone={zone}
+            onConfigure={() => onConfigure(index)}
             onMove={direction => {
               const target = indexes[position + direction];
               if (target !== undefined) onMove(index, target, direction > 0);

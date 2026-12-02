@@ -140,7 +140,7 @@ npm run dev
 
 Abre http://127.0.0.1:3000. Si ese puerto está ocupado: `npm run dev -- --port 3011`.
 
-La ruta `/laboratorio` conserva la pantalla para seleccionar tres casos o diez tareas, cambiar categorías y CF, evaluar, ver alternativas inferidas y revisar aportes y justificaciones. La ruta `/` muestra ahora el calendario semanal. Las modificaciones son simulaciones en memoria y se pierden al recargar. El selector de CF es una herramienta de laboratorio, no la escala de observaciones definitiva del producto.
+La ruta `/` contiene Calendario y Prioridades. Permite crear y editar tareas, ajustar categorías y CF, recorrer las reglas y comparar los tres casos del ejercicio. Las tareas se conservan en la sesión del navegador; los tres casos originales pueden restaurarse. El selector de CF sirve para la demostración y no constituye una escala empíricamente validada.
 
 Archivos de implementación: `src/priority-core/engine.ts` (motor y validación), `src/lib/data.ts` (lectura de JSON), `src/app/` (interfaz), `tests/engine.test.ts` (pruebas). El motor es independiente de React y Next.js.
 
@@ -156,7 +156,7 @@ Archivos de implementación: `src/priority-core/engine.ts` (motor y validación)
 
 ### Verificación
 
-Las pruebas cubren tres casos, diez tareas, combinaciones con y sin fecha, apoyos positivos/negativos/opuestos, umbral estricto, CF final mínimo, agenda y empates, datos inválidos, no mutación y repetición sin duplicar evidencia. No validan empíricamente la calidad del conocimiento experto. La interfaz no se considera validada visualmente mientras la conexión de lectura del navegador siga fallando.
+Las pruebas cubren tres casos, diez tareas, combinaciones con y sin fecha, apoyos positivos/negativos/opuestos, umbral estricto, CF final mínimo, agenda y empates, datos inválidos, no mutación, orden de la vista y repetición sin duplicar evidencia. No validan empíricamente la calidad del conocimiento experto. La interfaz se revisó visualmente en el navegador local.
 
 ## Entrega académica
 
@@ -184,20 +184,20 @@ Este repositorio no es todavía el paquete final: falta elaborar el PDF y prepar
 3. Crear el ZIP académico con los archivos requeridos.
 4. Ampliar el laboratorio con una escala reproducible y casos adicionales después de revisar las fuentes. Vercel sigue siendo una opción futura, no un despliegue realizado.
 
-La primera versión clasifica una tarea; todavía no ordena globalmente una lista, resuelve empates entre tareas ni programa un calendario automáticamente.
+El motor clasifica cada tarea de forma independiente. La vista Prioridades presenta esas recomendaciones en un orden de atención explicable; no programa el calendario automáticamente.
 
-## Decisiones de diseño de la aplicación (pendientes de implementar)
+## Decisiones de diseño de la aplicación
 
-Estas decisiones recogen la conversación de diseño con Daniel. Describen la evolución prevista; no son funcionalidades implementadas en el laboratorio actual.
+La aplicación conserva dos vistas principales y evalúa cada tarea con la misma base de conocimiento.
 
-- **Mis tareas**: reunirá el calendario semanal y la opción de agregar tareas. El calendario no tendrá una sección de navegación separada.
-- **Prioridades**: tendrá un icono identificable y mostrará una lista ordenada de recomendaciones del motor.
-- **Evaluación automática**: al guardar una tarea se evaluarán sus hechos con las reglas del motor, sin exigir un paso manual adicional de evaluación.
-- **Detalle de una tarea**: al seleccionarla se abrirá su detalle dentro de la misma aplicación, con sus hechos, las reglas aplicadas, la explicación de la recomendación y su certeza. Una ruta dinámica de Next.js, por ejemplo `/tareas/[id]`, es una opción técnica por evaluar, no una implementación existente.
+- **Calendario**: organiza las tareas por semana y permite agregarlas o editar sus datos.
+- **Prioridades**: presenta las recomendaciones agrupadas y ordenadas, con las tareas sin recomendación aparte.
+- **Evaluación automática**: al cambiar una tarea o la fecha de referencia se recalculan su conclusión y su recorrido.
+- **Detalle de una tarea**: al seleccionarla en Prioridades se muestran los hechos, la traza, la explicación y el CF de la conclusión.
 
-### Pendiente: política de ordenamiento entre tareas
+### Política de ordenamiento de la interfaz
 
-Antes de implementar la lista de Prioridades hay que acordar cómo ordenar tareas y resolver empates. La prioridad inferida de una tarea, la prioridad de ejecución de una regla y el factor de certeza son conceptos distintos. El CF expresa el grado de apoyo a una conclusión; no se ha decidido usarlo como puntuación de urgencia ni como criterio único para ordenar tareas. La selección de la alternativa con mayor CF dentro de una tarea no define por sí sola el orden global entre tareas.
+Prioridades agrupa las tareas que recibieron recomendación en el orden `alta → media → baja`. Dentro de cada nivel muestra antes la entrega más próxima y deja las tareas sin fecha al final. Las tareas con el mismo nivel y la misma fecha comparten puesto; su posición visual estable conserva el orden de creación. El CF se muestra como apoyo a la recomendación, pero no desempata tareas. Abstenciones, tareas vencidas y errores de evaluación aparecen aparte, sin puesto ni prioridad baja por defecto. Este orden es una política de presentación sobre las salidas individuales del motor, no una nueva conclusión inferida por las reglas.
 
 Esta propuesta no implica todavía programación automática del calendario, persistencia de tareas ni cambios en las reglas o los JSON actuales.
 
@@ -515,3 +515,8 @@ Verificación: 29/29 pruebas existentes aprobadas, `npm run typecheck` y `npm ru
 Se renumeró únicamente el campo id, preservando orden de declaración, condiciones, conclusión, CF, prioridad y porque. Mapa de migración: antiguo r1→r1, r3→r2, r4→r3, r6→r4, r7→r5, r9→r6, r10→r7 y r11→r8. Las tablas y referencias del informe/README y las expectativas de pruebas usan ahora los nuevos IDs. Los identificadores sintéticos de pruebas unitarias del algoritmo son independientes de bc.json y no requieren migración.
 
 Casos vigentes: caso 1 activa r1; caso 2 ningún SI; caso 3 activa r7 y r2. Los JSON de casos no contienen referencias a IDs y permanecen intactos. UI y motor leen los IDs del conocimiento sin constantes adicionales. Se comprobó igualdad exacta de los cinco campos restantes de cada regla antes/después y fidelidad de las ocho filas de reglas y doce filas de hechos del borrador a los JSON. 29/29 pruebas y TypeScript aprobados. La renumeración no representa cambios de criterio ni nueva validación experta.
+
+### Consulta guiada dentro de Prioridades (vigente)
+«Iniciar consulta en vivo» abre una sesión temporal para la tarea seleccionada. La fecha de entrega ya declarada y la referencia visible preparan el plazo; el planificador pregunta importancia o esfuerzo solo cuando una regla viable lo necesita. Los valores y CF guardados aparecen como sugerencia editable, pero no se envían al motor hasta pulsar «Responder y continuar». «No sé» deja el hecho ausente. «¿Por qué esta pregunta?» nombra la regla activa, su condición y su fundamento. Responder, cambiar una respuesta o reiniciar recalcula desde los mismos `bc.json` y `priority-core/evaluate`. El resultado de la consulta ocupa el lugar principal mientras está abierta; el resultado guardado queda como referencia discreta. «Aplicar a la tarea y reordenar» aparece cuando cambió al menos un hecho respondido y no se declaró «No sé»: guarda solo las respuestas concretas en la sesión, reevalúa y actualiza el orden de atención, sin mover la tarea en el calendario. «Editar datos» sigue disponible para cambiar cualquier otro campo.
+
+Al terminar, el panel muestra en español la conclusión o abstención, reglas disparadas, datos usados, fundamento, cuenta del CF y, si hay conflicto, ambas candidatas, orden de disparo y CF. Los bloqueos cercanos explican la abstención. Crear/editar conserva su vista previa inmediata y la vista ordinaria de Prioridades conserva su recorrido. No se añadió una tercera sección de navegación ni se cambiaron las ocho reglas, los tres JSON o el cálculo de certeza.

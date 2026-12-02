@@ -14,9 +14,10 @@ type Props = {
   onToday: () => void;
   onAdd: (date?: string) => void;
   onSchedule: (index: number, date: string, target?: number, after?: boolean) => void;
+  onConfigure: (index: number) => void;
 };
 
-export default function WeekCalendar({tasks, anchor, today, dates, order, onMove, onToday, onAdd, onSchedule}: Props) {
+export default function WeekCalendar({tasks, anchor, today, dates, order, onMove, onToday, onAdd, onSchedule, onConfigure}: Props) {
   const days = anchor ? weekDays(anchor) : [];
   const label = days.length
     ? `${days[0].toLocaleDateString('es', {day: 'numeric', month: 'short'})} – ${days[6].toLocaleDateString('es', {day: 'numeric', month: 'long', year: 'numeric'})}`
@@ -52,6 +53,7 @@ export default function WeekCalendar({tasks, anchor, today, dates, order, onMove
                   {key === today && <small>HOY</small>}
                 </div>
                 <TaskList tasks={tasks} indexes={scheduled} zone={key} className="day-tasks"
+                  onConfigure={onConfigure}
                   onMove={(index, target, after) => onSchedule(index, key, target, after)}>
                   {!scheduled.length && <p className="empty-day">Sin tareas<br /><span>Arrastra aquí</span></p>}
                   <button className="day-add" onClick={() => onAdd(key)} aria-label={`Agregar tarea el ${key}`}>＋ Agregar</button>

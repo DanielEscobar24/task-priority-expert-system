@@ -8,15 +8,16 @@ type Props = {
   index: number;
   zone: string;
   onMove: (direction: -1 | 1) => void;
+  onConfigure: () => void;
 };
 
-export default function TaskCard({task, index, zone, onMove}: Props) {
+export default function TaskCard({task, index, zone, onMove, onConfigure}: Props) {
   const {active, begin, end} = useDragFeedback();
   const isSource = active?.index === index;
   return (
     <CardSlot taskIndex={index} dragHeight={isSource ? active?.height : undefined} data-task-key={index}
       data-drag-source={isSource ? 'true' : undefined}
-      aria-hidden={isSource || undefined} tabIndex={isSource ? -1 : 0}
+      aria-hidden={isSource || undefined} tabIndex={isSource ? -1 : 0} role="group"
       onDragEnd={end}
       onKeyDown={event => {
         if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
@@ -33,7 +34,7 @@ export default function TaskCard({task, index, zone, onMove}: Props) {
       aria-label={`${task.caso}. Arrastrar para mover. Alt más flecha arriba o abajo para reordenar`}
       title="Arrastra al hueco de destino. Alt + ↑/↓ también cambia el orden."
     >
-      <strong>{task.caso}</strong>
+      <span className="card-top"><strong>{task.caso}</strong><button type="button" className="card-settings" draggable={false} aria-label={`Configurar ${task.caso}`} title="Configurar tarea" onDragStart={event => event.preventDefault()} onClick={event => {event.stopPropagation(); onConfigure();}}>⚙</button></span>
       <span className="card-facts">
         <span>Plazo: {task.hechos.plazo ? String(task.hechos.plazo.valor).replaceAll('_', ' ') : 'Sin definir'}</span>
         <span>Importancia: {String(task.hechos.importancia.valor)}</span>

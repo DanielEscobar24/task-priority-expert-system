@@ -13,6 +13,41 @@ test('tres casos del proyecto y alternativas del conflicto',()=>{
  const ids=[['r1'],[],['r7','r2']]; const values=['alta',null,'alta']; const cfs=[0.72,null,0.81];
  names.forEach((n,i)=>{const r=evaluate(kb,read(`casos/caso_${n}.json`));assert.deepEqual(r.steps.map(s=>s.regla),ids[i]);assert.equal(r.recommendation?.valor??null,values[i]);assert.equal(r.recommendation?.cf??null,cfs[i]);if(i===2)assert.deepEqual(r.inferred.map(f=>f.cf),[0.81,0.54]);});
 });
+test('la traza refleja carga, agenda, elección, disparos y parada según el caso',()=>{
+ const expected=[
+  ['load','agenda','select','fire','agenda','stop','result'],
+  ['load','agenda','stop','result'],
+  ['load','agenda','select','fire','agenda','select','fire','agenda','stop','result'],
+ ];
+ ['01_concluye','02_no_concluye','03_conflicto'].forEach((name,index)=>{
+  const result=evaluate(kb,read(`casos/caso_${name}.json`));
+  assert.deepEqual(result.trace.map(event=>event.kind),expected[index]);
+  const agendas=result.trace.filter(event=>event.kind==='agenda');
+  assert.deepEqual(agendas.map(event=>event.candidates.map(candidate=>candidate.regla)),
+    index===2 ? [['r7','r2'],['r2'],[]] : index===1 ? [[]] : [['r1'],[]]);
+  assert.deepEqual(result.trace.filter(event=>event.kind==='fire').map(event=>event.step.regla),result.steps.map(step=>step.regla));
+ });
+ const conflict=evaluate(kb,read('casos/caso_03_conflicto.json'));
+ const choice=conflict.trace.find(event=>event.kind==='select');
+ assert.equal(choice?.selected.regla,'r7');
+ assert.match(choice?.reason??'',/orden 100 frente a 20/);
+});
+test('al cambiar una certeza la traza cambia junto con la recomendación',()=>{
+ const input=read('casos/caso_01_concluye.json');
+ const initial=evaluate(kb,input);
+ input.hechos.importancia.cf=0.2;
+ const changed=evaluate(kb,input);
+ assert.equal(initial.trace.length,7);
+ assert.equal(changed.trace.length,4);
+ assert.equal(changed.recommendation,null);
+ assert.deepEqual(changed.trace.filter(event=>event.kind==='agenda').map(event=>event.candidates),[[]]);
+});
+test('la abstención explica condiciones concretas de las reglas cercanas',()=>{
+ const result=evaluate(kb,read('casos/caso_02_no_concluye.json'));
+ assert.equal(result.recommendation,null);
+ assert.match(result.excluded.find(item=>item.regla==='r6')?.motivo??'',/plazo debe ser distinto de sin fecha; se observó sin fecha/);
+ assert.match(result.excluded.find(item=>item.regla==='r5')?.motivo??'',/esfuerzo debe ser distinto de bajo; se observó bajo/);
+});
 test('fórmulas de Sesión 6: positivos, mixtos, negativos y singular',()=>{assert.equal(combineCF(0.8,0.5),0.9);assert.equal(combineCF(0.5,0.6),0.8);assert.equal(combineCF(0.8,-0.2),0.75);assert.equal(combineCF(-0.5,-0.6),-0.8);assert.equal(combineCF(1,-1),0);});
 test('umbral estricto del antecedente y umbral separado de recomendación',()=>{
  const input=structuredClone(c);input.hechos.plazo.cf=0.2;assert.equal(run([rule('r1',0.95)],input).steps.length,0);
